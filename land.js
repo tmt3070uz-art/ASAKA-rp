@@ -10,7 +10,7 @@ const VIL=[[-2200,600,'Chinorli'],[2300,300,'Bogâ€˜ishamol'],[-1500,-1700,'Togâ€
 const inCity=(x,z,m=0)=>Math.abs(x)<620+m&&Math.abs(z-1500)<620+m;
 function base(x,z){const d=(Math.max(Math.abs(x),Math.abs(z))+Math.hypot(x,z))/2,isl=1-sm(3400,4000,d);
  const ridge=1-Math.abs(vn(x/900,z/900)*2-1);
- let h=(5+fbm(x/600,z/600)*55+sm(-900,-2800,z)*(ridge*ridge*260+fbm(x/300,z/300)*60))*isl-12*(1-isl);
+ let h=(5+fbm(x/600,z/600)*55+sm(-900,-2800,z)*(ridge*ridge*170+fbm(x/300,z/300)*60))*isl-12*(1-isl);
  for(const t of [CITY,...VIL]){const r=t===CITY?780:230,w=1-sm(r,r+350,Math.hypot(x-t.x,z-t.z));h=h*(1-w)+t.h*w}
  return h}
 const Hg=new Float32Array(NG*NG),wet=new Float32Array(NG*NG).fill(999);
@@ -31,7 +31,7 @@ const roads=[],nodes=[],ids=new Map(),hashS=new Map();
 function node(x,y,z){const k=Math.round(x/3)+','+Math.round(z/3);let n=ids.get(k);if(n===undefined){n=nodes.length;ids.set(k,n);nodes.push({x,y,z,n:[]})}return n}
 function road(pts,w,type,ys){
  if(!ys){ys=[];let s=0;for(let i=0;i<pts.length-1;i++){const [a,b]=[pts[i],pts[i+1]],sp=spline([a,b],20),ya=base(...a),yb=base(...b);
-   const raw=sp.map(p=>Math.max(base(...p),wetAt(...p)<45?6:1.5));for(let k=0;k<10;k++)for(let m=1;m<raw.length-1;m++)raw[m]=(raw[m-1]+raw[m]+raw[m+1])/3;
+   const raw=sp.map(p=>Math.max(base(...p),wetAt(...p)<45?6:1.5));for(let k=0;k<40;k++)for(let m=1;m<raw.length-1;m++)raw[m]=(raw[m-1]+raw[m]+raw[m+1])/3;
    raw[0]=ya;raw[raw.length-1]=yb;ys.push(...raw.slice(i?1:0))}
   const full=[];for(let i=0;i<pts.length-1;i++)full.push(...spline([pts[i],pts[i+1]],20).slice(i?1:0));pts=full}
  const p=pts.map(([x,z],i)=>({x,z,y:ys[i]}));
@@ -72,7 +72,9 @@ function mesh(g,m,group,cast){if(!g.p.length)return;const b=new T.BufferGeometry
 function ground3(x0,z0,size,n,drop){const p=[],c=[],ix=[];for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const x=x0+i*size/n,z=z0+j*size/n,h=hAt(x,z);p.push(x,h-drop,z);color(x,z,h);c.push(C.r,C.g,C.b)}
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+n+1;ix.push(a,b,a+1,a+1,b,b+1)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();const m=new T.Mesh(g,mat.land);m.receiveShadow=true;return m}
-S.add(ground3(-HALF,-HALF,HALF*2,160,4));
+const pc={value:new T.Vector2()},farM=Lm({vertexColors:true});
+farM.onBeforeCompile=q=>{q.uniforms.pc=pc;q.vertexShader='varying vec2 vW;\n'+q.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\nvW=position.xz;');q.fragmentShader='uniform vec2 pc;varying vec2 vW;\n'+q.fragmentShader.replace('void main() {','void main() {\nif(max(abs(vW.x-pc.x),abs(vW.y-pc.y))<600.)discard;')};
+const far=ground3(-HALF,-HALF,HALF*2,160,2);far.material=farM;far.receiveShadow=false;S.add(far);
 const sea=new T.Mesh(new T.PlaneGeometry(30000,30000).rotateX(-Math.PI/2),mat.water);S.add(sea);
 // daraxt va hayvon shakllari
 function merge(parts){const p=[],c=[];for(const [g,col,x,y,z] of parts){const q=g.toNonIndexed().translate(x,y,z),a=q.attributes.position.array;C.set(col);for(let i=0;i<a.length;i+=3){p.push(a[i],a[i+1],a[i+2]);C.offsetHSL(0,0,(hash(i,col)-.5)*.012);c.push(C.r,C.g,C.b)}}
@@ -111,7 +113,7 @@ function build(ci,cj){const x0=ci*CH-HALF,z0=cj*CH-HALF,g=new T.Group(),boxes=[]
  const pick=a=>a[rnd()*a.length|0],WALLS=[0xf4e7c9,0xe3a45f,0xc96a52,0xf5f3ee,0x9cc6d6,0xc9d6a5],ROOFS=[0xb8432e,0x3f6f9f,0x4f8a5c,0x8a5a3c,0xc9bfae];
  const lot=(step,f)=>{for(let x=Math.ceil(x0/step)*step;x<x0+CH;x+=step)for(let z=Math.ceil(z0/step)*step;z<z0+CH;z+=step)f(x,z)};
  lot(37.5,(x,z)=>{const u=x+18.75,v=z+18.75;if(!inCity(u,v,-30)||rnd()<.12)return;const core=1-sm(100,550,Math.hypot(u,v-1500));
-  house(u,v,22+rnd()*6,22+rnd()*6,9+rnd()*14+core*core*rnd()*95,0,pick([0xbfd8ee,0xf2efe6,0xd9a77c,0x9fb6c8,0xe8d3a8,0x8c9bb5]),0x60666e,false)});
+  house(u,v,16+rnd()*6,16+rnd()*6,9+rnd()*14+core*core*rnd()*95,0,pick([0xbfd8ee,0xf2efe6,0xd9a77c,0x9fb6c8,0xe8d3a8,0x8c9bb5]),0x60666e,false)});
  for(const v of VIL)lot(22,(x,z)=>{if(Math.abs(x-v.x)>215||Math.abs(z-v.z)>165||!seg(x,z,24))return;house(x,z,11+rnd()*5,8+rnd()*3,3.4+(rnd()<.25?3:0),0,pick(WALLS),pick(ROOFS),true)});
  lot(90,(x,z)=>{if(!inCity(x,z,300)&&rnd()<.09&&seg(x+0,z,0)===null&&hAt(x,z)<60)house(x+rnd()*20,z+rnd()*20,9+rnd()*9,7+rnd()*5,4,rnd()*3,pick(WALLS),pick(ROOFS),true)});
  // tabiat
@@ -127,7 +129,7 @@ function build(ci,cj){const x0=ci*CH-HALF,z0=cj*CH-HALF,g=new T.Group(),boxes=[]
  let grass=null;inst.forEach((list,k)=>{if(!list.length)return;const geo=KIND[k].clone();geo.boundingSphere=ball;const m=new T.InstancedMesh(geo,mat.flat,list.length);m.castShadow=k!==3;
   list.forEach(([x,y,z,sc,a],i)=>{d.position.set(x,y,z);d.scale.setScalar(sc);d.rotation.y=a;d.updateMatrix();m.setMatrixAt(i,d.matrix)});g.add(m);if(k===3)grass=m});
  S.add(g);return{g,boxes,grass,ci,cj}}
-function update(px,pz,budget){const ci=Math.floor((px+HALF)/CH),cj=Math.floor((pz+HALF)/CH);
+function update(px,pz,budget){const ci=Math.floor((px+HALF)/CH),cj=Math.floor((pz+HALF)/CH);pc.value.x=(ci+.5)*CH-HALF;pc.value.y=(cj+.5)*CH-HALF;
  for(const [k,c] of chunks){const d=Math.max(Math.abs(c.ci-ci),Math.abs(c.cj-cj));if(c.grass)c.grass.visible=d<=1;
   if(d>3){S.remove(c.g);c.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});chunks.delete(k)}}
  for(let r=0;r<=3&&budget>0;r++)for(let i=ci-r;i<=ci+r&&budget>0;i++)for(let j=cj-r;j<=cj+r&&budget>0;j++){const k=i+','+j;if(i<0||j<0||i>31||j>31||chunks.has(k))continue;chunks.set(k,build(i,j));budget--}}
@@ -143,6 +145,6 @@ function route(from,to){const a=nearNode(...to),b=nearNode(...from),dist=new Flo
  if(dist[b]>=1e18)return null;const out=[];for(let k=b;k>=0;k=prev[k])out.push([nodes[k].x,nodes[k].z]);return out}
 function randomNode(x,z,a,b){for(let i=0;i<3000;i++){const k=Math.random()*nodes.length|0,d=Math.hypot(nodes[k].x-x,nodes[k].z-z);if(d>a&&d<b&&nodes[k].n.length)return k}return nearNode(x+a,z)}
 // xarita rasmi (4 m = 1 piksel)
-const small=canvas(1000,g=>{const im=g.createImageData(1000,1000);for(let j=0;j<1000;j++)for(let i=0;i<1000;i++){const x=i*8-HALF,z=j*8-HALF,h=hAt(x,z),k=(j*1000+i)*4;if(h<.5||wetAt(x,z)<16)C.set(0x2a7fb8);else color(x,z,h);im.data[k]=C.r*255;im.data[k+1]=C.g*255;im.data[k+2]=C.b*255;im.data[k+3]=255}g.putImageData(im,0,0)});
+const small=canvas(500,g=>{const im=g.createImageData(500,500);for(let j=0;j<500;j++)for(let i=0;i<500;i++){const x=i*16-HALF,z=j*16-HALF,h=hAt(x,z),k=(j*500+i)*4;if(h<.5||wetAt(x,z)<16)C.set(0x2a7fb8);else color(x,z,h);im.data[k]=C.r*255;im.data[k+1]=C.g*255;im.data[k+2]=C.b*255;im.data[k+3]=255}g.putImageData(im,0,0)});
 const map=canvas(2000,g=>{g.drawImage(small,0,0,2000,2000);g.lineCap='round';for(const s of roads){g.strokeStyle=s.type==='hwy'?'#ffd766':'#fff';g.lineWidth=s.w/3;g.beginPath();g.moveTo((s.a.x+HALF)/4,(s.a.z+HALF)/4);g.lineTo((s.b.x+HALF)/4,(s.b.z+HALF)/4);g.stroke()}});
 return{H:ground,hAt,isRoad,blocked,update,nodes,nearNode,route,randomNode,map,mat,sea,places:[CITY,...VIL],chunks,roads}};
